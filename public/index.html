@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Reservas de Alojamientos · ReservaSmart</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">RS</div>
+        <div class="brand-text">
+          <span>ReservaSmart</span>
+          <small>Departamentos y alojamientos en Argentina</small>
+        </div>
+      </div>
+      <nav class="top-nav">
+        <a href="#catalogo" class="nav-link active">Departamentos</a>
+        <a href="#reservas-recientes" class="nav-link">Reservas recientes</a>
+        
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO / BUSCADOR -->
+    <section class="hero-search">
+      <div class="hero-text">
+        <h1>Departamentos y casas para tu próxima estadía</h1>
+        <p>
+          Encontrá alojamientos en Mendoza y Buenos Aires con fotos, precio por noche,
+          capacidad de huéspedes y servicios incluidos. Usá el buscador para elegir
+          el lugar ideal para tus vacaciones, un viaje de trabajo o una escapada de fin de semana.
+        </p>
+        <ul class="hero-list">
+          <li>Filtrá por ciudad, capacidad y precio máximo.</li>
+          <li>Leé la descripción y los servicios de cada alojamiento.</li>
+          <li>Consultá la disponibilidad y generá una reserva en pocos pasos.</li>
+        </ul>
+      </div>
+      <form class="search-panel" id="form-filtros">
+        <h2>Buscador de alojamientos</h2>
+        <div class="field">
+          <label for="filtroCiudad">Ciudad</label>
+          <select id="filtroCiudad">
+            <option value="">Todas</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filtroCapacidad">Capacidad mínima</label>
+          <input type="number" id="filtroCapacidad" min="1" placeholder="Ej: 2" />
+        </div>
+        <div class="field">
+          <label for="filtroPrecioMax">Precio máximo por noche (ARS)</label>
+          <input type="number" id="filtroPrecioMax" min="1" placeholder="Ej: 60000" />
+        </div>
+        <div class="field">
+          <label for="filtroTexto">Buscar por título o descripción</label>
+          <input type="text" id="filtroTexto" placeholder="Ej: departamento céntrico" />
+        </div>
+        <div class="search-actions">
+          <button type="button" class="btn" id="btnAplicarFiltros">Aplicar filtros</button>
+          <button type="button" class="btn btn-secondary" id="btnLimpiarFiltros">Limpiar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- CATÁLOGO DE DEPARTAMENTOS -->
+    <section id="catalogo" class="section-catalogo">
+      <div class="section-header">
+        <h2>Departamentos disponibles</h2>
+        <span id="aloj-count" class="section-subtitle">Cargando alojamientos...</span>
+      </div>
+
+      <div id="alojamientos-container" class="cards-grid">
+        <div class="card skeleton"></div>
+        <div class="card skeleton"></div>
+        <div class="card skeleton"></div>
+      </div>
+    </section>
+
+    <!-- RESERVAS RECIENTES -->
+    <section id="reservas-recientes" class="section-reservas">
+      <div class="section-header">
+        <h2>Reservas recientes (lectura desde MongoDB)</h2>
+        <button class="btn btn-secondary btn-small" id="btnCargarReservas">Actualizar</button>
+      </div>
+      <p class="section-subtitle">
+        Esta sección consulta la colección <code>reservas</code> y la combina con
+        <code>usuarios</code> y <code>alojamientos</code> mediante agregaciones.
+      </p>
+
+      <div id="reservas-container" class="reservas-list">
+        <p class="muted">(Cargando reservas...)</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL FICHA + RESERVA -->
+  <div id="aloj-modal" class="modal-overlay">
+    <div class="modal">
+      <button class="modal-close" id="modalCloseBtn">✕</button>
+      <div class="modal-layout">
+        <div class="modal-left">
+          <div class="modal-gallery" id="modalGallery"></div>
+          <h2 id="modalTitulo"></h2>
+          <p id="modalUbicacion" class="muted"></p>
+          <p id="modalDescripcion"></p>
+          <p class="muted" id="modalCapacidadPrecio"></p>
+
+          <div class="modal-services">
+            <h4>Servicios incluidos</h4>
+            <p id="modalServicios" class="muted"></p>
+          </div>
+        </div>
+
+        <div class="modal-right">
+          <h3>Calendario de disponibilidad</h3>
+          <p class="hint">
+            Los días marcados en rojo ya están ocupados (reservas pendientes, confirmadas o finalizadas).
+          </p>
+          <div id="calendarContainer" class="calendar"></div>
+
+          <hr class="modal-divider" />
+
+          <h3>Reservar este alojamiento</h3>
+          <form id="modal-reserva-form">
+            <div class="field">
+              <label for="modalEmail">Email del usuario</label>
+              <input
+                type="email"
+                id="modalEmail"
+                required
+                placeholder="Ej: usuario6@correo.com o un correo nuevo"
+              />
+            </div>
+            <div class="field">
+              <label for="modalFechaInicio">Fecha inicio</label>
+              <input type="date" id="modalFechaInicio" required />
+            </div>
+            <div class="field">
+              <label for="modalFechaFin">Fecha fin</label>
+              <input type="date" id="modalFechaFin" required />
+            </div>
+            <div class="field">
+              <label for="modalHuespedes">Cantidad de huéspedes</label>
+              <input type="number" id="modalHuespedes" value="1" min="1" />
+            </div>
+            <p id="modalResumenPrecio" class="hint">
+              Seleccioná fechas para ver el precio estimado.
+            </p>
+            <button type="submit" class="btn btn-full">Confirmar reserva</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast">
+    <div class="toast-title" id="toast-title"></div>
+    <div class="toast-msg" id="toast-msg"></div>
+  </div>
+
+  <script>
+    // ======================
+    // ESTADO GLOBAL
+    // ======================
+    let alojamientosData = [];
+    let reservasData = [];
+    let alojamientoSeleccionado = null;
+
+    // ======================
+    // REFERENCIAS DOM
+    // ======================
+    const alojamientosContainer = document.getElementById("alojamientos-container");
+    const alojCount = document.getElementById("aloj-count");
+    const filtroCiudad = document.getElementById("filtroCiudad");
+    const filtroCapacidad = document.getElementById("filtroCapacidad");
+    const filtroPrecioMax = document.getElementById("filtroPrecioMax");
+    const filtroTexto = document.getElementById("filtroTexto");
+    const btnAplicarFiltros = document.getElementById("btnAplicarFiltros");
+    const btnLimpiarFiltros = document.getElementById("btnLimpiarFiltros");
+
+    const reservasContainer = document.getElementById("reservas-container");
+    const btnCargarReservas = document.getElementById("btnCargarReservas");
+
+    // Modal
+    const alojModal = document.getElementById("aloj-modal");
+    const modalCloseBtn = document.getElementById("modalCloseBtn");
+    const modalGallery = document.getElementById("modalGallery");
+    const modalTitulo = document.getElementById("modalTitulo");
+    const modalUbicacion = document.getElementById("modalUbicacion");
+    const modalDescripcion = document.getElementById("modalDescripcion");
+    const modalCapacidadPrecio = document.getElementById("modalCapacidadPrecio");
+    const modalServicios = document.getElementById("modalServicios");
+    const calendarContainer = document.getElementById("calendarContainer");
+
+    const modalReservaForm = document.getElementById("modal-reserva-form");
+    const modalEmail = document.getElementById("modalEmail");
+    const modalFechaInicio = document.getElementById("modalFechaInicio");
+    const modalFechaFin = document.getElementById("modalFechaFin");
+    const modalHuespedes = document.getElementById("modalHuespedes");
+    const modalResumenPrecio = document.getElementById("modalResumenPrecio");
+
+    // Toast
+    const toastEl = document.getElementById("toast");
+    const toastTitleEl = document.getElementById("toast-title");
+    const toastMsgEl = document.getElementById("toast-msg");
+
+    // ======================
+    // TOAST
+    // ======================
+    function showToast(title, msg, type = "success") {
+      toastTitleEl.textContent = title;
+      toastMsgEl.textContent = msg;
+      toastEl.classList.remove("toast-success", "toast-error");
+      toastEl.classList.add(type === "success" ? "toast-success" : "toast-error");
+      toastEl.classList.add("visible");
+      setTimeout(() => toastEl.classList.remove("visible"), 3200);
+    }
+
+    // ======================
+    // UTILES
+    // ======================
+    function calcularNoches(desdeStr, hastaStr) {
+      if (!desdeStr || !hastaStr) return 0;
+      const desde = new Date(desdeStr);
+      const hasta = new Date(hastaStr);
+      if (isNaN(desde.getTime()) || isNaN(hasta.getTime()) || hasta <= desde) {
+        return 0;
+      }
+      const MS_DIA = 1000 * 60 * 60 * 24;
+      return Math.round((hasta.getTime() - desde.getTime()) / MS_DIA);
+    }
+
+    function generarImagenesAlojamiento(aloj) {
+  // 1) Usar primero las fotos que vienen de MongoDB
+  if (Array.isArray(aloj.fotos) && aloj.fotos.length > 0) {
+    return aloj.fotos;
+  }
+
+  // 2) Si por alguna razón no hay fotos en la BD, usamos un placeholder de Unsplash
+      const ciudad = aloj.direccion?.ciudad || "city";
+      const tipo = aloj.tipo || "departamento";
+      const base = `https://source.unsplash.com/600x400`;
+      return [
+        `${base}/?${encodeURIComponent(ciudad)}%20${encodeURIComponent(tipo)}`,
+        `${base}/?${encodeURIComponent(tipo)}%20interior`,
+        `${base}/?${encodeURIComponent(tipo)}%20living`,
+        `${base}/?${encodeURIComponent(ciudad)}%20street`
+      ];
+    }
+
+    // ======================
+    // CARGA DE ALOJAMIENTOS
+    // ======================
+    async function cargarAlojamientos() {
+      alojamientosContainer.innerHTML = `
+        <div class="card skeleton"></div>
+        <div class="card skeleton"></div>
+        <div class="card skeleton"></div>
+      `;
+      alojCount.textContent = "Cargando alojamientos...";
+
+      try {
+        const res = await fetch("/api/alojamientos");
+        const data = await res.json();
+        alojamientosData = Array.isArray(data) ? data : [];
+
+        // ciudad para filtros
+        const ciudades = Array.from(
+          new Set(
+            alojamientosData
+              .map((a) => a.direccion && a.direccion.ciudad)
+              .filter(Boolean)
+          )
+        );
+        filtroCiudad.innerHTML = '<option value="">Todas</option>';
+        ciudades.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c;
+          opt.textContent = c;
+          filtroCiudad.appendChild(opt);
+        });
+
+        renderAlojamientos();
+      } catch (err) {
+        console.error("Error al cargar alojamientos:", err);
+        alojamientosContainer.innerHTML =
+          '<p class="muted">No se pudieron cargar los alojamientos.</p>';
+        alojCount.textContent = "Error al cargar";
+      }
+    }
+
+    function pasaFiltros(a) {
+      const ciudad = filtroCiudad.value;
+      const capMin = Number(filtroCapacidad.value || 0);
+      const precioMax = Number(filtroPrecioMax.value || 0);
+      const texto = filtroTexto.value.toLowerCase().trim();
+
+      if (ciudad && a.direccion?.ciudad !== ciudad) return false;
+      if (capMin && (a.capacidad || 0) < capMin) return false;
+      if (precioMax && (a.precio_noche || 0) > precioMax) return false;
+
+      if (texto) {
+        const blob = `${a.titulo || ""} ${a.descripcion || ""}`.toLowerCase();
+        if (!blob.includes(texto)) return false;
+      }
+
+      return true;
+    }
+
+    function renderAlojamientos() {
+      if (!alojamientosData.length) {
+        alojamientosContainer.innerHTML =
+          '<p class="muted">No hay alojamientos activos.</p>';
+        alojCount.textContent = "0 alojamientos";
+        return;
+      }
+
+      const filtrados = alojamientosData.filter(pasaFiltros);
+
+      alojCount.textContent = `${filtrados.length} alojamiento(s) encontrado(s)`;
+
+      if (!filtrados.length) {
+        alojamientosContainer.innerHTML =
+          '<p class="muted">Ningún alojamiento coincide con los filtros.</p>';
+        return;
+      }
+
+      alojamientosContainer.innerHTML = "";
+      filtrados.forEach((aloj) => {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const imgs = generarImagenesAlojamiento(aloj);
+        const ciudadTxt = aloj.direccion?.ciudad || "-";
+        const precio = aloj.precio_noche ? `$${aloj.precio_noche}` : "-";
+        const servicios = (aloj.servicios || []).slice(0, 3).join(" · ") || "Servicios no especificados";
+
+        card.innerHTML = `
+          <div class="card-image" style="background-image: url('${imgs[0]}');"></div>
+          <div class="card-body">
+            <div class="card-meta">
+              <span class="badge-city">${ciudadTxt}</span>
+              <span class="badge-type">${aloj.tipo || "Alojamiento"}</span>
+            </div>
+            <h3 class="card-title">${aloj.titulo}</h3>
+            <p class="card-desc">
+              ${aloj.descripcion || "Alojamiento confortable en excelente ubicación."}
+            </p>
+            <p class="card-services">${servicios}</p>
+          </div>
+          <div class="card-footer">
+            <div>
+              <span class="price">${precio}</span>
+              <span class="price-note">por noche · hasta ${aloj.capacidad || "-"} huésped(es)</span>
+            </div>
+            <button class="btn btn-small" data-id="${aloj._id}">Ver detalle y reservar</button>
+          </div>
+        `;
+
+        const btn = card.querySelector("button");
+        btn.addEventListener("click", () => abrirModalAlojamiento(aloj));
+
+        alojamientosContainer.appendChild(card);
+      });
+    }
+
+    // ======================
+    // MODAL / DETALLE
+    // ======================
+    function abrirModalAlojamiento(aloj) {
+      alojamientoSeleccionado = aloj;
+
+      const ciudadTxt = aloj.direccion?.ciudad || "-";
+      const precio = aloj.precio_noche ? `$${aloj.precio_noche}` : "-";
+
+      modalTitulo.textContent = aloj.titulo;
+      modalUbicacion.textContent = `Ubicación: ${ciudadTxt}, Argentina`;
+      modalDescripcion.textContent =
+        aloj.descripcion || "Alojamiento cómodo y bien ubicado en la ciudad.";
+      modalCapacidadPrecio.textContent = `Capacidad: ${
+        aloj.capacidad || "-"
+      } huésped(es) · Precio por noche: ${precio}`;
+      modalServicios.textContent =
+        (aloj.servicios || []).join(" · ") || "Servicios no especificados";
+
+      // Galería
+      modalGallery.innerHTML = "";
+      const imgs = generarImagenesAlojamiento(aloj);
+      imgs.forEach((src) => {
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = aloj.titulo;
+        modalGallery.appendChild(img);
+      });
+
+      // Formulario de reserva
+      modalEmail.value = "";
+      modalFechaInicio.value = "";
+      modalFechaFin.value = "";
+      modalHuespedes.value = "1";
+      modalResumenPrecio.textContent =
+        "Seleccioná fechas y cantidad de huéspedes para calcular el precio estimado.";
+
+      cargarCalendarioDisponibilidad(aloj._id);
+
+      alojModal.classList.add("visible");
+    }
+
+    function cerrarModal() {
+      alojModal.classList.remove("visible");
+      alojamientoSeleccionado = null;
+    }
+
+    modalCloseBtn.addEventListener("click", cerrarModal);
+    alojModal.addEventListener("click", (e) => {
+      if (e.target === alojModal) cerrarModal();
+    });
+
+    // ======================
+    // CALENDARIO / DISPONIBILIDAD
+    // ======================
+    function construirMapaFechasReservadas(reservas) {
+      const set = new Set();
+      reservas.forEach((r) => {
+        const ini = new Date(r.fecha_inicio);
+        const fin = new Date(r.fecha_fin);
+        if (isNaN(ini.getTime()) || isNaN(fin.getTime())) return;
+        const MS_DIA = 1000 * 60 * 60 * 24;
+        for (let t = ini.getTime(); t < fin.getTime(); t += MS_DIA) {
+          const d = new Date(t);
+          const iso = d.toISOString().slice(0, 10);
+          set.add(iso);
+        }
+      });
+      return set;
+    }
+
+    function pintarCalendario(fechaBase) {
+  calendarContainer.innerHTML = "";
+
+  const year = fechaBase.getFullYear();
+  const month = fechaBase.getMonth();
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const startWeekDay = firstDay.getDay();
+
+  const header = document.createElement("div");
+  header.className = "calendar-header";
+  const monthNames = [
+    "Enero","Febrero","Marzo","Abril","Mayo","Junio",
+    "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"
+  ];
+  header.innerHTML = `<span>${monthNames[month]} ${year}</span>`;
+  calendarContainer.appendChild(header);
+
+  const grid = document.createElement("div");
+  grid.className = "calendar-grid";
+  const daysShort = ["D", "L", "M", "M", "J", "V", "S"];
+  daysShort.forEach((d) => {
+    const cell = document.createElement("div");
+    cell.className = "calendar-cell-header";
+    cell.textContent = d;
+    grid.appendChild(cell);
+  });
+
+  // celdas vacías al inicio
+  for (let i = 0; i < startWeekDay; i++) {
+    const cell = document.createElement("div");
+    cell.className = "calendar-cell disabled";
+    grid.appendChild(cell);
+  }
+
+  // días del mes
+  for (let day = 1; day <= lastDay.getDate(); day++) {
+    const cellDate = new Date(year, month, day);
+    const iso = cellDate.toISOString().slice(0, 10);
+    const cell = document.createElement("div");
+    cell.className = "calendar-cell";
+    cell.textContent = day;
+
+    // reservado → rojo, sin click
+    if (fechasReservadasActual.has(iso)) {
+      cell.classList.add("reserved");
+    } else {
+      cell.dataset.date = iso;
+      cell.addEventListener("click", () => onFechaClick(iso));
+    }
+
+    // pintar selección actual
+    if (fechaSelInicio && iso === fechaSelInicio) {
+      cell.classList.add("selected");
+    }
+    if (fechaSelFin && iso === fechaSelFin) {
+      cell.classList.add("selected");
+    }
+    if (fechaSelInicio && fechaSelFin) {
+      const ini = new Date(fechaSelInicio);
+      const fin = new Date(fechaSelFin);
+      if (cellDate > ini && cellDate < fin) {
+        cell.classList.add("in-range");
+      }
+    }
+
+    grid.appendChild(cell);
+  }
+
+  calendarContainer.appendChild(grid);
+}
+function onFechaClick(iso) {
+  // si no hay inicio o ya había un rango completo, empezamos de nuevo
+  if (!fechaSelInicio || (fechaSelInicio && fechaSelFin)) {
+    fechaSelInicio = iso;
+    fechaSelFin = null;
+  } else {
+    const ini = new Date(fechaSelInicio);
+    const fin = new Date(iso);
+    // si la nueva fecha es anterior o igual, movemos el inicio
+    if (fin <= ini) {
+      fechaSelInicio = iso;
+      fechaSelFin = null;
+    } else {
+      fechaSelFin = iso;
+    }
+  }
+
+  // actualizar inputs del formulario
+  modalFechaInicio.value = fechaSelInicio || "";
+  modalFechaFin.value = fechaSelFin || "";
+
+  // recalcular precio
+  actualizarResumenPrecioModal();
+
+  // repintar calendario para mostrar selección
+  pintarCalendario(new Date(fechaSelInicio || new Date()));
+}
+
+
+    async function cargarCalendarioDisponibilidad(alojId) {
+  if (!alojId) {
+    calendarContainer.innerHTML =
+      '<p class="muted">No se pudo cargar la disponibilidad.</p>';
+    return;
+  }
+  try {
+    const res = await fetch(
+      `/api/alojamientos/${encodeURIComponent(alojId)}/disponibilidad`
+    );
+    const data = await res.json();
+    if (!Array.isArray(data)) {
+      calendarContainer.innerHTML =
+        '<p class="muted">Sin información de disponibilidad.</p>';
+      return;
+    }
+
+    // guardamos las fechas reservadas en una variable global
+    fechasReservadasActual = construirMapaFechasReservadas(data);
+
+    // reseteamos selección de fechas
+    fechaSelInicio = null;
+    fechaSelFin = null;
+    modalFechaInicio.value = "";
+    modalFechaFin.value = "";
+    modalResumenPrecio.textContent =
+      "Seleccioná fechas y cantidad de huéspedes para calcular el precio estimado.";
+
+    // pintamos calendario del mes actual
+    pintarCalendario(new Date());
+  } catch (err) {
+    console.error("Error al cargar disponibilidad:", err);
+    calendarContainer.innerHTML =
+      '<p class="muted">Error al cargar la disponibilidad.</p>';
+  }
+}
+
+
+    // ======================
+    // RESERVA DESDE EL MODAL
+    // ======================
+    function actualizarResumenPrecioModal() {
+      if (!alojamientoSeleccionado) return;
+      const noches = calcularNoches(
+        modalFechaInicio.value,
+        modalFechaFin.value
+      );
+      if (noches <= 0) {
+        modalResumenPrecio.textContent =
+          "La fecha de salida debe ser posterior a la de entrada.";
+        return;
+      }
+      const precio = alojamientoSeleccionado.precio_noche || 0;
+      const total = noches * precio;
+      modalResumenPrecio.textContent =
+        `Estadía de ${noches} noche(s) en "${alojamientoSeleccionado.titulo}" ` +
+        `a $${precio} por noche → Total estimado: $${total}.`;
+    }
+
+    modalFechaInicio.addEventListener("change", actualizarResumenPrecioModal);
+    modalFechaFin.addEventListener("change", actualizarResumenPrecioModal);
+
+    modalReservaForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!alojamientoSeleccionado) return;
+
+      const usuarioEmail = modalEmail.value.trim();
+      const fechaInicio = modalFechaInicio.value;
+      const fechaFin = modalFechaFin.value;
+      const huespedes = Number(modalHuespedes.value || 1);
+
+      const noches = calcularNoches(fechaInicio, fechaFin);
+      if (noches <= 0) {
+        showToast(
+          "Fechas inválidas",
+          "La fecha de fin debe ser posterior a la de inicio.",
+          "error"
+        );
+        return;
+      }
+
+      if (huespedes > (alojamientoSeleccionado.capacidad || 0)) {
+        showToast(
+          "Capacidad excedida",
+          `Máximo ${alojamientoSeleccionado.capacidad} huésped(es) para este alojamiento.`,
+          "error"
+        );
+        return;
+      }
+
+      const body = {
+        usuarioEmail,
+        alojamientoId: alojamientoSeleccionado._id,
+        fechaInicio,
+        fechaFin,
+        huespedes
+      };
+
+      try {
+        const res = await fetch("/api/reservas", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(
+            "Error al crear reserva",
+            data.error || "No se pudo crear la reserva.",
+            "error"
+          );
+          return;
+        }
+
+        showToast(
+          "Reserva creada",
+          `Código: ${data.codigo_reserva || "(sin código)"} · Total: $${data.monto_total} (${data.noches} noche/s)`
+        );
+        cerrarModal();
+        cargarReservas();
+      } catch (err) {
+        console.error("Error al crear reserva:", err);
+        showToast("Error", "No se pudo crear la reserva", "error");
+      }
+    });
+
+    // ======================
+    // RESERVAS (LISTADO)
+    // ======================
+    async function cargarReservas() {
+      reservasContainer.innerHTML = '<p class="muted">Cargando reservas...</p>';
+      try {
+        const res = await fetch("/api/reservas");
+        const data = await res.json();
+        reservasData = Array.isArray(data) ? data : [];
+        renderReservas();
+      } catch (err) {
+        console.error("Error al cargar reservas:", err);
+        reservasContainer.innerHTML =
+          '<p class="muted">Error al cargar reservas.</p>';
+      }
+    }
+
+    function renderReservas() {
+      if (!reservasData.length) {
+        reservasContainer.innerHTML =
+          '<p class="muted">(No hay reservas registradas)</p>';
+        return;
+      }
+      reservasContainer.innerHTML = "";
+      reservasData.forEach((r) => {
+        const div = document.createElement("div");
+        div.className = "reserva-row";
+
+        const fechaInicio = r.fecha_inicio
+          ? new Date(r.fecha_inicio).toLocaleDateString()
+          : "-";
+        const fechaFin = r.fecha_fin
+          ? new Date(r.fecha_fin).toLocaleDateString()
+          : "-";
+
+        const usuarioNombre = `${r.usuario?.nombre || ""} ${
+          r.usuario?.apellido || ""
+        }`.trim();
+        const usuarioEmail = r.usuario?.email || "";
+        const alojTitulo = r.alojamiento?.titulo || "";
+        const ciudad = r.alojamiento?.direccion?.ciudad || "";
+
+        div.innerHTML = `
+          <div class="reserva-main">
+            <strong>${alojTitulo}</strong>
+            <span class="chip-city">${ciudad}</span>
+          </div>
+          <div class="reserva-meta">
+            Huésped: ${usuarioNombre || "(sin nombre)"} · ${usuarioEmail}<br/>
+            Código: <strong>${r.codigo_reserva}</strong> · Estado: ${r.estado}<br/>
+            Fechas: ${fechaInicio} al ${fechaFin} · Monto: $${r.monto_total || "-"}
+          </div>
+        `;
+        reservasContainer.appendChild(div);
+      });
+    }
+
+    // ======================
+    // EVENTOS DE FILTRO
+    // ======================
+    btnAplicarFiltros.addEventListener("click", renderAlojamientos);
+    btnLimpiarFiltros.addEventListener("click", () => {
+      filtroCiudad.value = "";
+      filtroCapacidad.value = "";
+      filtroPrecioMax.value = "";
+      filtroTexto.value = "";
+      renderAlojamientos();
+    });
+
+    btnCargarReservas.addEventListener("click", cargarReservas);
+
+    // ======================
+    // INICIALIZACIÓN
+    // ======================
+    cargarAlojamientos();
+    cargarReservas();
+  </script>
+</body>
+</html>
